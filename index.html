@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light" style="background:#06131b;">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Sistema corporativo para controle, recebimento e rastreabilidade de entradas de NF-e." />
+  <meta name="theme-color" content="#06131b" />
+  <meta name="color-scheme" content="dark light" />
+  <link rel="preload" as="image" href="assets/background-sistema.webp" />
+  <link rel="preload" as="image" href="assets/login-background-poster.webp" fetchpriority="high" />
+  <title>Controle de Entradas Fiscais</title>
+  <style id="critical-boot-style">
+    html, body { margin: 0; min-height: 100%; background: #06131b; }
+    html { color-scheme: dark light; }
+    html.login-booting body {
+      background: #06131b url("assets/login-background-poster.webp") center / cover fixed no-repeat;
+    }
+    html.session-restoring body {
+      background: #102734 url("assets/background-sistema.webp") center / cover fixed no-repeat;
+    }
+    html.login-booting #loginScreen { visibility: visible; opacity: 1; }
+  </style>
+  <script>
+    (() => {
+      try {
+        const raw = localStorage.getItem('controle_entradas_fiscais_sessao_v1');
+        const session = raw ? JSON.parse(raw) : null;
+        const lastActivityAt = Number(session?.lastActivityAt || 0);
+        const valid = Boolean(session?.username) && Number.isFinite(lastActivityAt) && lastActivityAt > 0 && (Date.now() - lastActivityAt) < (30 * 60 * 1000);
+        document.documentElement.classList.add(valid ? 'session-restoring' : 'login-booting');
+        if (!valid) document.documentElement.classList.add('login-initial');
+      } catch {
+        document.documentElement.classList.add('login-booting', 'login-initial');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body style="margin:0;background:#06131b;">
+  <a class="a11y-skip-link" href="#mainContent">Ir para o conteúdo principal</a>
+
+  <div class="process-transition" id="processTransition" role="status" aria-live="polite" aria-atomic="true" aria-hidden="true">
+    <div class="process-transition__symbol" aria-hidden="true">
+      <span class="process-transition__orbit process-transition__orbit--outer"></span>
+      <span class="process-transition__orbit process-transition__orbit--inner"></span>
+      <span class="process-transition__mark" id="processTransitionMark" data-process-icon="refresh-cw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6v5h-5"></path><path d="M4 18v-5h5"></path><path d="M5.6 9a7 7 0 0 1 11.9-2.6L20 9"></path><path d="M18.4 15a7 7 0 0 1-11.9 2.6L4 15"></path></svg></span>
+    </div>
+    <span class="a11y-visually-hidden" id="processTransitionStatus">Atualizando o sistema</span>
+  </div>
+
+  <section class="auth auth--immersive" id="loginScreen" aria-labelledby="loginTitle">
+    <video class="auth__video" id="loginBackgroundVideo" autoplay muted loop playsinline preload="auto" poster="assets/login-background-poster.webp" aria-hidden="true" tabindex="-1">
+      <source src="assets/login-background.mp4" type="video/mp4" />
+    </video>
+    <div class="auth__video-shade" aria-hidden="true"></div>
+
+    <main class="auth__layout">
+      <form class="login-card login-card--immersive auth__entry" id="loginForm" autocomplete="off" novalidate>
+        <header class="auth__identity">
+          <h1 class="auth__title" id="loginTitle">Controle de entrada de mercadorias e validação fiscal.</h1>
+          <p class="auth__description">Sistema corporativo para registrar a chegada de mercadorias, validar documentos fiscais, conduzir tratativas entre Portaria, Almoxarifado e Compras e manter a rastreabilidade completa do recebimento.</p>
+          <div class="auth__highlights" aria-label="Recursos principais do sistema">
+            <div class="auth__highlight">
+              <i data-lucide="truck"></i>
+              <span><strong>Entrada de mercadorias</strong><small>Registro da chegada, fornecedor, motorista, veículo e chave da NF-e logo na Portaria.</small></span>
+            </div>
+            <div class="auth__highlight">
+              <i data-lucide="badge-check"></i>
+              <span><strong>Validação fiscal</strong><small>Conferência do documento fiscal e acompanhamento seguro das liberações ao longo do fluxo.</small></span>
+            </div>
+            <div class="auth__highlight">
+              <i data-lucide="workflow"></i>
+              <span><strong>Integração entre áreas</strong><small>Portaria, Almoxarifado, Compras e segundo check conectados em um único processo.</small></span>
+            </div>
+            <div class="auth__highlight">
+              <i data-lucide="chart-no-axes-column-increasing"></i>
+              <span><strong>Indicadores e histórico</strong><small>Volumes, pendências, tempos e consultas disponíveis para gestão, rastreabilidade e auditoria.</small></span>
+            </div>
+          </div>
+          <div class="auth__flow" aria-label="Fluxo principal do sistema">
+            <span><i data-lucide="scan-barcode"></i>Portaria</span>
+            <i class="auth__flow-arrow" data-lucide="arrow-right"></i>
+            <span><i data-lucide="warehouse"></i>Almoxarifado</span>
+            <i class="auth__flow-arrow" data-lucide="arrow-right"></i>
+            <span><i data-lucide="handshake"></i>Compras</span>
+            <i class="auth__flow-arrow" data-lucide="arrow-right"></i>
+            <span><i data-lucide="badge-check"></i>2º check</span>
+          </div>
+        </header>
+
+        <div class="login-card__access">
+          <div class="login-card__heading-row">
+            <span class="login-card__symbol" aria-hidden="true"><i data-lucide="shield-check"></i></span>
+            <div>
+              <p class="eyebrow eyebrow--inverse">ACESSO AO SISTEMA</p>
+              <h2>Identificação do usuário</h2>
+            </div>
+          </div>
+
+          <div class="login-selection">
+            <div class="form-field">
+              <label class="form-field__label" for="loginUnit">Unidade</label>
+              <div class="input-group">
+                <i class="input-group__icon" data-lucide="building-2"></i>
+                <select class="input-group__control input-group__control--select" id="loginUnit" name="unit" autocomplete="off" required aria-required="true">
+                  <option value="">Selecione a unidade</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label class="form-field__label" for="loginProfile">Perfil de acesso</label>
+              <div class="input-group">
+                <i class="input-group__icon" data-lucide="badge-check"></i>
+                <select class="input-group__control input-group__control--select" id="loginProfile" name="profile" autocomplete="off" required aria-required="true" disabled>
+                  <option value="">Selecione primeiro a unidade</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <input type="hidden" id="loginUser" name="username" value="" />
+
+          <div class="login-card__context" id="loginContext" aria-live="polite">
+            <i data-lucide="map-pin"></i>
+            <span class="login-card__context-copy">
+              <strong>Defina o contexto de acesso</strong>
+              <small>Escolha a unidade para carregar os perfis disponíveis e iniciar a sessão no ambiente correto.</small>
+            </span>
+          </div>
+
+          <div class="login-card__credentials">
+            <div class="form-field">
+              <label class="form-field__label" for="loginPassword">Senha</label>
+              <div class="input-group">
+                <i class="input-group__icon" data-lucide="lock-keyhole"></i>
+                <input class="input-group__control input-group__control--action" id="loginPassword" name="password" type="password" autocomplete="off" required aria-required="true" />
+                <button class="icon-button input-group__action" id="togglePassword" type="button" aria-label="Mostrar senha" title="Mostrar senha" data-action="toggle-password">
+                  <i data-lucide="eye"></i>
+                </button>
+              </div>
+            </div>
+
+            <button class="button button--primary login-card__submit" type="submit"><i data-lucide="log-in"></i>Entrar no sistema</button>
+          </div>
+
+          <p class="login-card__error" id="loginError" role="alert" aria-live="assertive" hidden></p>
+        </div>
+      </form>
+    </main>
+  </section>
+
+  <div class="app" id="appShell" hidden>
+    <div class="app__background" aria-hidden="true"></div>
+    <aside class="sidebar" id="sidebar" aria-label="Menu lateral">
+      <header class="sidebar__header">
+        <div class="brand">
+          <span class="brand__symbol" aria-hidden="true"><i data-lucide="files"></i></span>
+          <span class="brand__text"><strong>Controle Fiscal</strong><small>Entradas e recebimento</small></span>
+        </div>
+      </header>
+
+      <nav class="sidebar__nav" aria-label="Navegação principal">
+        <p class="sidebar__group-label" data-nav-group-label="operation">Operação</p>
+        <button class="sidebar__item sidebar__item--active" data-view="dashboard" data-nav-group="operation" type="button" aria-current="page">
+          <i data-lucide="layout-dashboard"></i><span>Visão Geral</span>
+        </button>
+        <button class="sidebar__item" data-view="gate" data-nav-group="operation" type="button">
+          <i data-lucide="scan-barcode"></i><span>Portaria</span>
+          <span class="sidebar__counter" id="navGateCount" aria-label="Notas aguardando segundo check">0</span>
+        </button>
+        <button class="sidebar__item" data-view="warehouse" data-nav-group="operation" type="button">
+          <i data-lucide="warehouse"></i><span>Almoxarifado</span>
+          <span class="sidebar__counter" id="navWarehouseCount" aria-label="Notas aguardando recebimento">0</span>
+        </button>
+        <button class="sidebar__item" data-view="purchases" data-nav-group="operation" type="button">
+          <i data-lucide="handshake"></i><span>Compras</span>
+          <span class="sidebar__counter sidebar__counter--alert" id="navPurchasesCount" aria-label="Ocorrências aguardando Compras">0</span>
+        </button>
+
+        <p class="sidebar__group-label" data-nav-group-label="control">Controle</p>
+        <button class="sidebar__item" data-view="traceability" data-nav-group="control" type="button">
+          <i data-lucide="list-checks"></i><span>Rastreabilidade</span>
+        </button>
+        <button class="sidebar__item" data-view="analytics" data-nav-group="control" type="button">
+          <i data-lucide="chart-no-axes-column-increasing"></i><span>Indicadores</span>
+        </button>
+        <button class="sidebar__item" data-view="settings" data-nav-group="control" type="button">
+          <i data-lucide="settings-2"></i><span>Configurações</span>
+        </button>
+      </nav>
+
+      <footer class="sidebar__context">
+        <div class="sidebar__context-row">
+          <i data-lucide="building-2"></i>
+          <span><small>Unidade</small><strong id="headerUnit">—</strong></span>
+        </div>
+        <div class="sidebar__context-row">
+          <i data-lucide="clock-3"></i>
+          <span><small>Data e hora</small><time class="sidebar__clock" id="liveClock"></time></span>
+        </div>
+      </footer>
+    </aside>
+
+    <section class="workspace">
+      <header class="topbar">
+        <div class="topbar__identity">
+          <button class="icon-button topbar__menu-button" id="mobileMenuButton" type="button" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false" data-action="toggle-mobile-menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <div>
+            <p class="eyebrow" id="viewEyebrow">OPERAÇÃO FISCAL</p>
+            <h1 class="topbar__title" id="viewTitle">Visão Geral</h1>
+          </div>
+        </div>
+
+        <form class="global-search" id="globalSearchForm" role="search">
+          <label class="a11y-visually-hidden" for="globalSearch">Pesquisar em todas as notas fiscais</label>
+          <i class="global-search__icon" data-lucide="search"></i>
+          <input class="global-search__input" id="globalSearch" type="search" placeholder="NF, chave, CNPJ ou fornecedor" autocomplete="off" />
+          <button class="voice-button voice-button--global" type="button" data-action="voice-search" data-voice-target="globalSearch" aria-label="Pesquisar por voz" title="Pesquisar por voz"><i data-lucide="mic"></i></button>
+        </form>
+
+        <div class="unit-scope" id="unitScope">
+          <label class="a11y-visually-hidden" for="unitScopeSelect">Unidade visualizada</label>
+          <i data-lucide="map-pinned" aria-hidden="true"></i>
+          <div class="unit-scope__copy"><small>Unidade visualizada</small><strong id="unitScopeStatus">Minha unidade</strong></div>
+          <select id="unitScopeSelect" class="unit-scope__select" aria-label="Selecionar unidade para consulta"></select>
+        </div>
+
+        <div class="topbar__actions">
+          <button class="icon-button" id="themeToggle" type="button" aria-label="Alternar tema" title="Alternar tema" data-action="toggle-theme">
+            <i class="icon-button__sun" data-lucide="sun"></i><i class="icon-button__moon" data-lucide="moon"></i>
+          </button>
+          <button class="icon-button" id="fullscreenToggle" type="button" aria-label="Ativar tela cheia" title="Tela cheia" data-action="toggle-fullscreen">
+            <i data-lucide="maximize-2"></i>
+          </button>
+          <div class="user-menu">
+            <button class="user-menu__trigger" id="userMenuButton" type="button" aria-haspopup="menu" aria-controls="userMenu" aria-expanded="false" data-action="toggle-user-menu">
+              <span class="user-menu__avatar" id="userAvatar">AD</span>
+              <span class="user-menu__copy"><strong id="headerUser">Administrador</strong><small id="headerRole">Administrador</small></span>
+              <i data-lucide="chevron-down"></i>
+            </button>
+            <div class="user-menu__popover" id="userMenu" role="menu" hidden>
+              <div class="user-menu__summary"><strong id="menuUserName">Administrador</strong><span id="menuUserUnit">—</span></div>
+              <button class="user-menu__item user-menu__item--danger" id="logoutButton" type="button" role="menuitem" data-action="logout">
+                <i data-lucide="log-out"></i>Encerrar sessão
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="workspace__main" id="mainContent" tabindex="-1">
+        <section class="view view--active" id="dashboard" data-title="Visão Geral" data-eyebrow="OPERAÇÃO FISCAL" aria-labelledby="dashboardTitle">
+          <header class="page-header">
+            <div>
+              <p class="eyebrow">PAINEL EXECUTIVO E OPERACIONAL</p>
+              <h2 class="page-header__title" id="dashboardTitle">Controle de entradas da unidade</h2>
+              <p class="page-header__description">Acompanhe o primeiro check na Portaria, a fila e a conferência no Almoxarifado, o segundo check de saída e os tempos operacionais da unidade.</p>
+            </div>
+            <div class="page-header__actions">
+              <button class="button button--primary button--reading" type="button" data-open-view="gate"><i data-lucide="scan-barcode"></i>Nova leitura</button>
+            </div>
+          </header>
+
+          <section class="kpi-grid" aria-label="Indicadores principais">
+            <button class="kpi-card kpi-card--blue" type="button" data-drilldown="first-check-total">
+              <span class="kpi-card__icon"><i data-lucide="calendar-plus-2"></i></span>
+              <span class="kpi-card__content"><small>Primeiro check realizado</small><strong id="kpiEntriesToday">0</strong><em id="kpiEntriesCaption">validações acumuladas na Portaria</em></span><span class="kpi-card__arrow" aria-hidden="true">›</span>
+            </button>
+            <button class="kpi-card kpi-card--amber" type="button" data-drilldown="awaiting-receiving">
+              <span class="kpi-card__icon"><i data-lucide="package"></i></span>
+              <span class="kpi-card__content"><small>Na fila do Almoxarifado</small><strong id="kpiAwaitingReceiving">0</strong><em>primeiro check feito; aguardando conferência</em></span><span class="kpi-card__arrow" aria-hidden="true">›</span>
+            </button>
+            <button class="kpi-card kpi-card--purple" type="button" data-drilldown="awaiting-double">
+              <span class="kpi-card__icon"><i data-lucide="clipboard-check"></i></span>
+              <span class="kpi-card__content"><small>Aguardando segundo check</small><strong id="kpiAwaitingDouble">0</strong><em>saída pendente na Portaria</em></span><span class="kpi-card__arrow" aria-hidden="true">›</span>
+            </button>
+            <button class="kpi-card kpi-card--green" type="button" data-drilldown="second-check-total">
+              <span class="kpi-card__icon"><i data-lucide="circle-check"></i></span>
+              <span class="kpi-card__content"><small>Segundo check realizado</small><strong id="kpiCompletedToday">0</strong><em>saídas acumuladas validadas na Portaria</em></span><span class="kpi-card__arrow" aria-hidden="true">›</span>
+            </button>
+            <button class="kpi-card kpi-card--cyan" type="button" data-drilldown="received-sample">
+              <span class="kpi-card__icon"><i data-lucide="timer"></i></span>
+              <span class="kpi-card__content"><small>Tempo médio de recebimento</small><strong id="kpiAvgReceiving">—</strong><em>primeiro check → entrada no Almoxarifado</em></span><span class="kpi-card__arrow" aria-hidden="true">›</span>
+            </button>
+            <button class="kpi-card kpi-card--slate" type="button" data-drilldown="completed-sample">
+              <span class="kpi-card__icon"><i data-lucide="gauge"></i></span>
+              <span class="kpi-card__content"><small>Tempo médio total</small><strong id="kpiAvgCycle">—</strong><em>primeiro check → segundo check</em></span><span class="kpi-card__arrow" aria-hidden="true">›</span>
+            </button>
+          </section>
+
+          <section class="dashboard-grid" aria-label="Resumo operacional">
+            <article class="panel dashboard-grid__movement">
+              <header class="panel__header"><div><p class="eyebrow">MOVIMENTAÇÃO</p><h3>Evolução das entradas</h3></div><button class="text-button" type="button" data-open-view="analytics">Ver indicadores</button></header>
+              <div class="chart-shell chart-shell--dashboard"><canvas id="dashboardEntriesChart" aria-label="Evolução das entradas nos últimos sete dias"></canvas></div>
+            </article>
+
+            <article class="panel dashboard-grid__status">
+              <header class="panel__header"><div><p class="eyebrow">SITUAÇÃO ATUAL</p><h3>Distribuição por situação</h3></div></header>
+              <div class="donut-layout">
+                <div class="chart-shell chart-shell--donut">
+                  <canvas id="dashboardStatusDonut" aria-label="Distribuição das notas por situação"></canvas>
+                  <div class="chart-center" id="dashboardStatusCenter" aria-hidden="true"><strong>0</strong><span>Total</span></div>
+                </div>
+                <div class="donut-layout__legend" id="dashboardStatusLegend"></div>
+              </div>
+            </article>
+
+            <article class="panel dashboard-grid__attention">
+              <header class="panel__header"><div><p class="eyebrow">ATENÇÃO OPERACIONAL</p><h3>Pendências prioritárias</h3><p>Prazo excedido, tratativa em Compras ou devolução aguardando saída.</p></div><button class="text-button" type="button" data-open-view="traceability">Abrir rastreabilidade</button></header>
+              <div class="attention-list" id="attentionList"></div>
+            </article>
+
+            <article class="panel dashboard-grid__flow">
+              <header class="panel__header"><div><p class="eyebrow">FLUXO</p><h3>Etapas do processo</h3></div></header>
+              <ol class="process-flow">
+                <li class="process-flow__item"><span><i data-lucide="scan-barcode"></i></span><div><strong>Portaria · entrada</strong><small>Primeiro check da NF-e</small></div></li>
+                <li class="process-flow__item"><span><i data-lucide="warehouse"></i></span><div><strong>Almoxarifado</strong><small>Fila → conferência → entrada confirmada</small></div></li>
+                <li class="process-flow__item"><span><i data-lucide="handshake"></i></span><div><strong>Compras · se houver ocorrência</strong><small>Decisão entre aceitar ou devolver a mercadoria</small></div></li>
+                <li class="process-flow__item"><span><i data-lucide="circle-check"></i></span><div><strong>Portaria · saída</strong><small>Segundo check da NF-e</small></div></li>
+              </ol>
+            </article>
+          </section>
+        </section>
+
+        <section class="view" id="gate" data-title="Portaria" data-eyebrow="OPERAÇÃO DE ENTRADA" aria-labelledby="gateTitle" hidden>
+          <header class="page-header">
+            <div><p class="eyebrow">PORTARIA</p><h2 class="page-header__title" id="gateTitle">Primeiro e segundo check da NF-e</h2><p class="page-header__description">O primeiro check registra a entrada e envia a NF-e para a fila do Almoxarifado; o segundo check valida a saída após o recebimento.</p></div>
+            <aside class="context-card" aria-label="Unidade atual"><span>Operando em</span><strong id="gateUnit">—</strong></aside>
+          </header>
+
+          <section class="scanner-layout" aria-label="Leitura de NF-e">
+            <article class="scanner-card">
+              <header class="scanner-card__header">
+                <div class="scanner-state"><span class="scanner-state__pulse" aria-hidden="true"></span><div><strong>Leitura contínua ativa</strong><small>O campo permanece pronto para a próxima NF-e</small></div></div>
+                <span class="scanner-card__mode">NF-e · 44 dígitos</span>
+              </header>
+
+              <div class="scanner-card__body">
+                <fieldset class="transport-data" id="transportData">
+                  <legend>Dados do transporte <span class="transport-data__required">Obrigatório na 1ª leitura</span></legend>
+                  <div class="transport-data__grid">
+                    <div class="form-field transport-data__field transport-data__field--document">
+                      <label class="form-field__label" for="driverDocument">CPF ou RG</label>
+                      <input id="driverDocument" type="text" maxlength="20" autocomplete="off" placeholder="DIGITE CPF OU RG" data-uppercase="true" aria-describedby="driverHelp" />
+                    </div>
+                    <div class="form-field transport-data__field transport-data__field--driver">
+                      <label class="form-field__label" for="driverName">Motorista</label>
+                      <input id="driverName" type="text" maxlength="100" autocomplete="off" placeholder="NOME DO MOTORISTA" data-uppercase="true" />
+                    </div>
+                    <div class="form-field transport-data__field">
+                      <label class="form-field__label" for="vehicle">Veículo / placa</label>
+                      <input id="vehicle" type="text" maxlength="30" autocomplete="off" placeholder="VEÍCULO OU PLACA" data-uppercase="true" />
+                    </div>
+                  </div>
+                  <div class="transport-data__footer">
+                    <p class="form-field__help" id="driverHelp">Digite primeiro o CPF ou RG. Se o documento já estiver cadastrado, o nome do motorista será preenchido automaticamente.</p>
+                    <button class="button button--ghost button--small" type="button" id="clearDriver" data-action="clear-driver"><i data-lucide="user-round-x"></i>Limpar motorista</button>
+                  </div>
+                </fieldset>
+
+                <label class="form-field__label" for="scanInput">Chave de acesso da NF-e</label>
+                <div class="scanner-input">
+                  <i class="scanner-input__icon" data-lucide="scan-barcode"></i>
+                  <input class="scanner-input__control" id="scanInput" inputmode="numeric" autocomplete="off" maxlength="80" placeholder="Escaneie o código de barras do DANFE ou digite a chave..." aria-describedby="scanHelp" />
+                  <div class="scanner-input__actions">
+                    <button class="button button--primary" id="processScan" type="button" data-action="process-scan"><i data-lucide="play"></i>Processar</button>
+                    <button class="button button--secondary" id="clearScan" type="button" data-action="clear-scan"><i data-lucide="eraser"></i>Limpar campo</button>
+                  </div>
+                </div>
+                <p class="form-field__help" id="scanHelp">Após cada leitura válida, o campo é limpo e permanece ativo para a próxima NF-e.</p>
+              </div>
+
+              <div class="scan-feedback scan-feedback--idle" id="scanFeedback" role="status" aria-live="polite">
+                <span class="scan-feedback__icon"><i data-lucide="scan-line"></i></span><div><strong>Aguardando leitura</strong><span>Primeira leitura registra a entrada. Após o recebimento, uma nova leitura realiza o segundo check e conclui o fluxo.</span></div>
+              </div>
+            </article>
+
+            <aside class="panel scanner-layout__result">
+              <header class="panel__header"><div><p class="eyebrow">ÚLTIMA LEITURA</p><h3>Resultado da operação</h3></div></header>
+              <div class="empty-state" id="lastAction"><span class="empty-state__icon"><i data-lucide="scan-line"></i></span><strong>Nenhuma leitura nesta sessão</strong><span>O resultado da próxima NF-e aparecerá aqui.</span></div>
+            </aside>
+          </section>
+
+          <section class="metric-strip" aria-label="Resumo da Portaria">
+            <button class="metric-strip__item metric-strip__item--interactive" type="button" data-drilldown="first-check-history" title="Abrir histórico do primeiro check"><span>Primeiro check realizado hoje</span><strong id="gateTodayCount">0</strong></button>
+            <button class="metric-strip__item metric-strip__item--interactive" type="button" data-drilldown="awaiting-receiving" title="Abrir NF-e na fila do Almoxarifado"><span>Na fila do Almoxarifado</span><strong id="gateQueueCount">0</strong></button>
+            <button class="metric-strip__item metric-strip__item--interactive" type="button" data-drilldown="awaiting-double" title="Abrir NF-e aguardando segundo check"><span>Aguardando segundo check</span><strong id="gateDoubleCount">0</strong></button>
+            <button class="metric-strip__item metric-strip__item--interactive" type="button" data-drilldown="second-check-history" title="Abrir histórico do segundo check"><span>Segundo check realizado hoje</span><strong id="gateCompletedCount">0</strong></button>
+          </section>
+        </section>
+
+        <section class="view" id="warehouse" data-title="Almoxarifado" data-eyebrow="RECEBIMENTO FÍSICO" aria-labelledby="warehouseTitle" hidden>
+          <header class="page-header">
+            <div><p class="eyebrow">ALMOXARIFADO</p><h2 class="page-header__title" id="warehouseTitle">Fila e conferência de recebimento</h2><p class="page-header__description">Inicie a conferência das NF-e da fila e confirme a entrada da mercadoria. Após a confirmação, a NF-e passa a aguardar o segundo check na Portaria.</p></div>
+            <div class="warehouse-sla-card" aria-label="Configuração do prazo de recebimento">
+              <div class="warehouse-sla-card__heading">
+                <span class="warehouse-sla-card__icon"><i data-lucide="timer"></i></span>
+                <div><span>Prazo de recebimento</span><strong id="warehouseSla">30 min</strong></div>
+              </div>
+              <div class="warehouse-sla-card__editor">
+                <div class="form-field warehouse-sla-card__field">
+                  <label class="form-field__label" for="slaMinutes">Limite em minutos</label>
+                  <div class="number-input"><input id="slaMinutes" type="number" min="5" max="480" step="5" /><span>min</span></div>
+                </div>
+                <button class="button button--secondary warehouse-sla-card__action" id="saveSla" type="button" data-action="save-sla"><i data-lucide="save"></i>Salvar</button>
+              </div>
+            </div>
+          </header>
+
+          <article class="panel table-panel">
+            <header class="table-panel__toolbar">
+              <div class="table-panel__search-group">
+                <div class="search-field search-field--fluid">
+                  <label class="a11y-visually-hidden" for="warehouseSearch">Pesquisar na fila do Almoxarifado</label>
+                  <i class="search-field__icon" data-lucide="search"></i>
+                  <input class="search-field__control" id="warehouseSearch" type="search" placeholder="NF, chave, CNPJ ou fornecedor" autocomplete="off" />
+                  <button class="voice-button voice-button--field" type="button" data-action="voice-search" data-voice-target="warehouseSearch" aria-label="Preencher pesquisa por voz" title="Pesquisar por voz"><i data-lucide="mic"></i></button>
+                </div>
+                <button class="button button--ghost button--small" id="clearWarehouseFilters" type="button" data-action="clear-warehouse-filters"><i data-lucide="eraser"></i>Limpar filtros</button>
+              </div>
+              <div class="segmented" id="warehouseFilters" role="group" aria-label="Filtrar fila do almoxarifado">
+                <button class="segmented__button segmented__button--active" type="button" data-warehouse-filter="open" aria-pressed="true">Em aberto <span id="warehouseOpenCount">0</span></button>
+                <button class="segmented__button" type="button" data-warehouse-filter="awaiting" aria-pressed="false">Aguardando Portaria <span id="warehouseAwaitingCount">0</span></button>
+                <button class="segmented__button" type="button" data-warehouse-filter="returned" aria-pressed="false">Devoluções <span id="warehouseReturnedCount">0</span></button>
+                <button class="segmented__button" type="button" data-warehouse-filter="all" aria-pressed="false">Todas <span id="warehouseAllCount">0</span></button>
+              </div>
+            </header>
+            <div class="table-panel__viewport">
+              <table class="data-table">
+                <caption class="a11y-visually-hidden">Fila de recebimento do Almoxarifado</caption>
+                <thead><tr><th scope="col">NF-e</th><th scope="col">Fornecedor / CNPJ</th><th scope="col">Entrada</th><th scope="col">Tempo</th><th scope="col">Situação</th><th scope="col" class="data-table__cell--right">Ações</th></tr></thead>
+                <tbody id="warehouseTableBody"></tbody>
+              </table>
+              <div class="empty-state empty-state--table" id="warehouseEmpty"><span class="empty-state__icon"><i data-lucide="package-open"></i></span><strong>Nenhuma NF nesta fila</strong><span>As novas entradas registradas na Portaria aparecerão aqui.</span></div>
+            </div>
+          </article>
+        </section>
+
+        <section class="view" id="purchases" data-title="Compras" data-eyebrow="TRATATIVA DE OCORRÊNCIAS" aria-labelledby="purchasesTitle" hidden>
+          <header class="page-header purchases-header">
+            <div>
+              <p class="eyebrow">COMPRAS</p>
+              <h2 class="page-header__title" id="purchasesTitle">Tratativas com fornecedores</h2>
+              <p class="page-header__description">Ocorrências abertas pelo Almoxarifado são direcionadas para Compras. Registre a solução acordada com o fornecedor ou rejeite a NF-e para devolução.</p>
+            </div>
+            <div class="purchases-status-card" aria-label="Resumo das tratativas de Compras">
+              <i data-lucide="bell"></i>
+              <div><span>Pendências para tratar</span><strong id="purchasesHeaderCount">0</strong></div>
+            </div>
+          </header>
+
+          <section class="purchases-summary" aria-label="Resumo de Compras">
+            <article class="purchases-kpi purchases-kpi--pending"><span><i data-lucide="message-square"></i></span><div><small>Aguardando tratativa</small><strong id="purchasesPendingCount">0</strong></div></article>
+            <article class="purchases-kpi purchases-kpi--resolved"><span><i data-lucide="circle-check"></i></span><div><small>Resolvidas hoje</small><strong id="purchasesResolvedCount">0</strong></div></article>
+            <article class="purchases-kpi purchases-kpi--returned"><span><i data-lucide="undo-2"></i></span><div><small>Rejeitadas / devolução</small><strong id="purchasesRejectedCount">0</strong></div></article>
+          </section>
+
+          <article class="panel table-panel purchases-panel">
+            <header class="table-panel__toolbar">
+              <div class="table-panel__search-group">
+                <div class="search-field search-field--fluid">
+                  <label class="a11y-visually-hidden" for="purchasesSearch">Pesquisar ocorrências de Compras</label>
+                  <i class="search-field__icon" data-lucide="search"></i>
+                  <input class="search-field__control" id="purchasesSearch" type="search" placeholder="Pesquisar NF, fornecedor, CNPJ ou ocorrência" autocomplete="off" />
+                  <button class="voice-button voice-button--field" type="button" data-action="voice-search" data-voice-target="purchasesSearch" aria-label="Preencher pesquisa por voz" title="Pesquisar por voz"><i data-lucide="mic"></i></button>
+                </div>
+                <button class="button button--ghost button--small" id="clearPurchasesFilters" type="button" data-action="clear-purchases-filters"><i data-lucide="eraser"></i>Limpar filtros</button>
+              </div>
+              <div class="segmented" id="purchasesFilters" role="group" aria-label="Filtrar tratativas de Compras">
+                <button class="segmented__button segmented__button--active" type="button" data-purchases-filter="pending" aria-pressed="true">Pendentes</button>
+                <button class="segmented__button" type="button" data-purchases-filter="resolved" aria-pressed="false">Resolvidas</button>
+                <button class="segmented__button" type="button" data-purchases-filter="returned" aria-pressed="false">Devoluções</button>
+                <button class="segmented__button" type="button" data-purchases-filter="all" aria-pressed="false">Todas</button>
+              </div>
+            </header>
+            <div class="table-panel__viewport">
+              <table class="data-table data-table--purchases">
+                <caption class="a11y-visually-hidden">Fila de ocorrências para tratativa do setor de Compras</caption>
+                <thead><tr><th scope="col">NF-e</th><th scope="col">Fornecedor / CNPJ</th><th scope="col">Ocorrência</th><th scope="col">Aberta em</th><th scope="col">Situação</th><th scope="col" class="data-table__cell--right">Ações</th></tr></thead>
+                <tbody id="purchasesTableBody"></tbody>
+              </table>
+              <div class="empty-state empty-state--table" id="purchasesEmpty"><span class="empty-state__icon"><i data-lucide="inbox"></i></span><strong>Nenhuma tratativa nesta fila</strong><span>Quando o Almoxarifado registrar uma ocorrência, ela aparecerá aqui automaticamente.</span></div>
+            </div>
+          </article>
+        </section>
+
+        <section class="view" id="traceability" data-title="Rastreabilidade" data-eyebrow="CONTROLE E AUDITORIA" aria-labelledby="traceabilityTitle" hidden>
+          <header class="page-header">
+            <div><p class="eyebrow">RASTREABILIDADE</p><h2 class="page-header__title" id="traceabilityTitle">Registro completo de entradas</h2><p class="page-header__description">Pesquise, filtre e abra cada NF-e para reconstruir integralmente seu histórico operacional.</p></div>
+            <div class="page-header__actions traceability-actions">
+              <button class="button button--secondary" id="exportCsv" type="button" data-action="export-csv"><i data-lucide="download"></i>Exportar CSV</button>
+              <button class="button button--primary" id="exportManagerialReport" type="button" data-action="export-managerial-report"><i data-lucide="file-spreadsheet"></i>Gerar relatório gerencial</button>
+            </div>
+          </header>
+
+          <article class="panel trace-panel">
+            <form class="filter-bar" id="traceFilters" aria-label="Filtros de rastreabilidade">
+              <div class="filter-bar__search-group">
+                <div class="search-field search-field--fluid">
+                  <label class="a11y-visually-hidden" for="traceSearch">Pesquisar registros</label>
+                  <i class="search-field__icon" data-lucide="search"></i>
+                  <input class="search-field__control" id="traceSearch" type="search" placeholder="NF, chave, CNPJ ou fornecedor" />
+                  <button class="voice-button voice-button--field" type="button" data-action="voice-search" data-voice-target="traceSearch" aria-label="Preencher pesquisa por voz" title="Pesquisar por voz"><i data-lucide="mic"></i></button>
+                </div>
+                <button class="button button--ghost button--small" id="clearTraceFilters" type="button" data-action="clear-trace-filters"><i data-lucide="eraser"></i>Limpar filtros</button>
+              </div>
+              <div class="filter-bar__controls">
+                <div class="form-field form-field--compact"><label class="a11y-visually-hidden" for="traceStatus">Situação</label><select id="traceStatus" class="select-control"><option value="all">Todas as situações</option><option value="entry_registered">Na fila do Almoxarifado</option><option value="receiving">Em conferência no Almoxarifado</option><option value="awaiting_double_check">Aguardando segundo check</option><option value="return_awaiting_double_check">Devolução aguardando segundo check</option><option value="completed">Concluída</option><option value="divergence">Em tratativa com Compras</option><option value="returned">Devolução concluída</option></select></div>
+                <div class="date-field"><label for="traceDateFrom">De</label><input id="traceDateFrom" type="date" /></div>
+                <div class="date-field"><label for="traceDateTo">Até</label><input id="traceDateTo" type="date" /></div>
+                <div class="form-field form-field--compact"><label class="a11y-visually-hidden" for="traceSort">Ordenação</label><select id="traceSort" class="select-control"><option value="newest">Mais recentes</option><option value="oldest">Mais antigos</option><option value="nf-asc">NF crescente</option><option value="status">Situação</option></select></div>
+              </div>
+            </form>
+            <div class="filter-summary"><span id="traceResultSummary">0 registros</span><span id="traceFilterHint">Filtros aplicados à unidade atual</span></div>
+            <div class="table-panel__viewport">
+              <table class="data-table">
+                <caption class="a11y-visually-hidden">Registros de rastreabilidade de NF-e</caption>
+                <thead><tr><th scope="col">Situação</th><th scope="col">NF / Série</th><th scope="col">Fornecedor / CNPJ</th><th scope="col">Entrada</th><th scope="col">Recebimento</th><th scope="col">Segundo check</th><th scope="col">Tempo total</th><th scope="col"><span class="a11y-visually-hidden">Ações</span></th></tr></thead>
+                <tbody id="traceTableBody"></tbody>
+              </table>
+              <div class="empty-state empty-state--table" id="traceEmpty"><span class="empty-state__icon"><i data-lucide="list-filter"></i></span><strong>Nenhum registro encontrado</strong><span>Revise os filtros ou registre uma nova entrada.</span></div>
+            </div>
+            <nav class="pagination" id="tracePagination" aria-label="Paginação da rastreabilidade">
+              <button class="button button--ghost button--small" id="tracePrev" type="button" data-action="trace-page-prev">Anterior</button><span id="tracePageInfo" aria-live="polite">Página 1 de 1</span><button class="button button--ghost button--small" id="traceNext" type="button" data-action="trace-page-next">Próxima</button>
+            </nav>
+          </article>
+        </section>
+
+        <section class="view" id="analytics" data-title="Indicadores" data-eyebrow="ANÁLISE GERENCIAL" aria-labelledby="analyticsTitle" hidden>
+          <header class="page-header">
+            <div><p class="eyebrow">INDICADORES</p><h2 class="page-header__title" id="analyticsTitle">Desempenho da operação</h2><p class="page-header__description">Visualizações estatísticas para identificar volume, gargalos e evolução do ciclo de recebimento.</p></div>
+            <div class="segmented" id="analyticsPeriod" role="group" aria-label="Período dos indicadores">
+              <button class="segmented__button segmented__button--active" type="button" data-period="7" aria-pressed="true">7 dias</button><button class="segmented__button" type="button" data-period="14" aria-pressed="false">14 dias</button><button class="segmented__button" type="button" data-period="30" aria-pressed="false">30 dias</button>
+            </div>
+          </header>
+
+          <section class="analytics-summary" aria-label="Resumo do período">
+            <button class="analytics-summary__item analytics-summary__item--blue analytics-summary__item--interactive" type="button" data-drilldown="analytics-volume" title="Abrir detalhamento do volume no período"><span class="analytics-summary__icon"><i data-lucide="files"></i></span><span class="analytics-summary__copy"><span>Volume no período</span><strong id="analyticsVolume">0</strong><small>NF-e registradas</small></span></button>
+            <button class="analytics-summary__item analytics-summary__item--green analytics-summary__item--interactive" type="button" data-drilldown="analytics-completion" title="Abrir detalhamento da conclusão"><span class="analytics-summary__icon"><i data-lucide="circle-check"></i></span><span class="analytics-summary__copy"><span>Conclusão</span><strong id="analyticsCompletionRate">0%</strong><small>registros finalizados</small></span></button>
+            <button class="analytics-summary__item analytics-summary__item--cyan analytics-summary__item--interactive" type="button" data-drilldown="analytics-sla" title="Abrir detalhamento do prazo atendido"><span class="analytics-summary__icon"><i data-lucide="shield-check"></i></span><span class="analytics-summary__copy"><span>Prazo atendido</span><strong id="analyticsSlaRate">—</strong><small>recebimentos dentro do SLA</small></span></button>
+            <button class="analytics-summary__item analytics-summary__item--amber analytics-summary__item--interactive" type="button" data-drilldown="analytics-backlog" title="Abrir detalhamento das pendências abertas"><span class="analytics-summary__icon"><i data-lucide="triangle-alert"></i></span><span class="analytics-summary__copy"><span>Pendências abertas</span><strong id="analyticsOpenBacklog">0</strong><small>itens ainda não concluídos</small></span></button>
+            <button class="analytics-summary__item analytics-summary__item--purple analytics-summary__item--interactive" type="button" data-drilldown="analytics-receiving-average" title="Abrir detalhamento do recebimento médio"><span class="analytics-summary__icon"><i data-lucide="clock-3"></i></span><span class="analytics-summary__copy"><span>Recebimento médio</span><strong id="analyticsAvgReceiving">—</strong><small>entrada → almoxarifado</small></span></button>
+            <button class="analytics-summary__item analytics-summary__item--slate analytics-summary__item--interactive" type="button" data-drilldown="analytics-cycle-average" title="Abrir detalhamento do ciclo médio total"><span class="analytics-summary__icon"><i data-lucide="gauge"></i></span><span class="analytics-summary__copy"><span>Ciclo médio total</span><strong id="analyticsAvgCycle">—</strong><small>entrada → segundo check</small></span></button>
+          </section>
+
+          <section class="analytics-grid" aria-label="Gráficos gerenciais">
+            <article class="panel analytics-grid__wide"><header class="panel__header"><div><p class="eyebrow">EVOLUÇÃO</p><h3>Entradas e conclusões por dia</h3><p>Compare o volume recebido com a capacidade de conclusão no período selecionado.</p></div></header><div class="chart-shell chart-shell--wide"><canvas id="analyticsEntriesChart" aria-label="Entradas e conclusões por dia"></canvas></div></article>
+            <article class="panel analytics-grid__wide"><header class="panel__header"><div><p class="eyebrow">TEMPO DE CICLO</p><h3>Recebimento e ciclo total</h3><p>Compare o tempo médio até o Almoxarifado com o tempo total até o segundo check.</p></div></header><div class="chart-shell chart-shell--wide"><canvas id="cycleChart" aria-label="Tempos médios de recebimento e ciclo total"></canvas></div></article>
+            <article class="panel analytics-grid__half"><header class="panel__header"><div><p class="eyebrow">SITUAÇÃO</p><h3>Distribuição operacional</h3></div></header><div class="analytics-compact-chart"><div class="chart-shell chart-shell--donut chart-shell--donut-large"><canvas id="analyticsStatusDonut" aria-label="Distribuição operacional"></canvas><div class="chart-center" id="analyticsStatusCenter" aria-hidden="true"><strong>0</strong><span>Total</span></div></div><div class="donut-layout__legend donut-layout__legend--analytics" id="analyticsStatusLegend"></div></div></article>
+            <article class="panel analytics-grid__half"><header class="panel__header"><div><p class="eyebrow">JANELA OPERACIONAL</p><h3>Entradas por faixa horária</h3></div></header><div class="chart-shell chart-shell--compact"><canvas id="hourlyChart" aria-label="Entradas por faixa horária"></canvas></div></article>
+          </section>
+        </section>
+
+        <section class="view" id="settings" data-title="Configurações" data-eyebrow="ADMINISTRAÇÃO" aria-labelledby="settingsTitle" hidden>
+          <header class="page-header"><div><p class="eyebrow">CONFIGURAÇÕES</p><h2 class="page-header__title" id="settingsTitle">Parâmetros do sistema</h2><p class="page-header__description">Gerencie regras operacionais e cadastros utilizados no controle de entradas.</p></div></header>
+
+          <section class="settings-grid settings-grid--three" aria-label="Configurações do sistema">
+            <article class="panel settings-card settings-card--suppliers">
+              <header class="settings-card__header">
+                <span class="settings-card__icon settings-card__icon--inline"><i data-lucide="factory"></i></span>
+                <div><h3>Cadastro de fornecedores</h3><p>Associe CNPJ e fornecedor para identificação automática das NF-e.</p></div>
+              </header>
+              <div class="settings-card__content">
+                <div class="settings-note"><strong>Onde é utilizado:</strong> na <strong>Portaria</strong> e nas consultas do sistema, o CNPJ extraído da chave da NF-e é relacionado ao nome cadastrado para facilitar identificação, rastreabilidade e relatórios.</div>
+                <form class="parameter-form parameter-form--supplier" id="supplierForm">
+                  <div class="form-field"><label class="a11y-visually-hidden" for="supplierCnpj">CNPJ do fornecedor</label><input id="supplierCnpj" type="text" inputmode="numeric" maxlength="18" placeholder="CNPJ" /></div>
+                  <div class="form-field"><label class="a11y-visually-hidden" for="supplierName">Nome do fornecedor</label><input id="supplierName" type="text" maxlength="100" placeholder="Nome do fornecedor" /></div>
+                  <button class="button button--primary" id="saveSupplier" type="submit"><i data-lucide="plus"></i>Adicionar fornecedor</button>
+                </form>
+                <div class="supplier-import supplier-import--compact">
+                  <div class="supplier-import__copy"><strong>Importação em lote</strong><small>Planilha com <strong>CNPJ</strong> e <strong>Nome do fornecedor</strong> no cabeçalho.</small></div>
+                  <div class="supplier-import__actions">
+                    <label class="button button--secondary button--small" for="supplierFile"><i data-lucide="file-spreadsheet"></i>Selecionar</label>
+                    <input id="supplierFile" class="a11y-visually-hidden" type="file" accept=".xlsx,.xls,.csv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                    <button class="button button--ghost button--small" id="downloadSupplierTemplate" type="button" data-action="download-supplier-template"><i data-lucide="download"></i>Modelo</button>
+                  </div>
+                  <p class="form-field__help" id="supplierImportFeedback" hidden></p>
+                </div>
+                <label class="settings-list-search" for="supplierSearch">
+                  <i data-lucide="search"></i>
+                  <input id="supplierSearch" type="search" autocomplete="off" placeholder="Pesquisar fornecedor ou CNPJ" />
+                </label>
+                <div class="parameter-list" id="supplierList" aria-label="Fornecedores cadastrados"></div>
+              </div>
+            </article>
+
+            <article class="panel settings-card settings-card--drivers">
+              <header class="settings-card__header">
+                <span class="settings-card__icon settings-card__icon--inline"><i data-lucide="contact-round"></i></span>
+                <div><h3>Cadastro de motoristas</h3><p>Relacione o documento ao motorista para recuperação automática na entrada.</p></div>
+              </header>
+              <div class="settings-card__content">
+                <div class="settings-note"><strong>Onde é utilizado:</strong> na <strong>Portaria</strong>, informe primeiro o <strong>CPF ou RG</strong>. Se o documento já existir, o nome do motorista é recuperado automaticamente; em um documento novo, o vínculo informado na primeira entrada também fica memorizado.</div>
+                <form class="parameter-form parameter-form--driver" id="driverSettingsForm">
+                  <div class="form-field"><label class="a11y-visually-hidden" for="driverSettingsDocument">CPF ou RG do motorista</label><input id="driverSettingsDocument" type="text" maxlength="20" placeholder="CPF ou RG" autocomplete="off" /></div>
+                  <div class="form-field"><label class="a11y-visually-hidden" for="driverSettingsName">Nome do motorista</label><input id="driverSettingsName" type="text" maxlength="100" placeholder="Nome do motorista" autocomplete="off" /></div>
+                  <div class="form-field"><label class="a11y-visually-hidden" for="driverSettingsVehicle">Veículo ou placa opcional</label><input id="driverSettingsVehicle" type="text" maxlength="30" placeholder="Veículo / placa (opcional)" autocomplete="off" /></div>
+                  <button class="button button--primary" id="saveDriver" type="submit"><i data-lucide="user-plus"></i>Adicionar motorista</button>
+                </form>
+                <label class="settings-list-search" for="driverSettingsSearch">
+                  <i data-lucide="search"></i>
+                  <input id="driverSettingsSearch" type="search" autocomplete="off" placeholder="Pesquisar motorista, CPF / RG ou veículo" />
+                </label>
+                <div class="parameter-list parameter-list--drivers" id="driverSettingsList" aria-label="Motoristas e documentos cadastrados"></div>
+              </div>
+            </article>
+
+            <article class="panel settings-card settings-card--occurrences">
+              <header class="settings-card__header">
+                <span class="settings-card__icon settings-card__icon--inline"><i data-lucide="clipboard-list"></i></span>
+                <div><h3>Tipos de ocorrência</h3><p>Defina classificações padronizadas para divergências e tratativas.</p></div>
+              </header>
+              <div class="settings-card__content">
+                <div class="settings-note"><strong>Onde é utilizado:</strong> o <strong>Almoxarifado</strong> seleciona uma classificação ao registrar o problema. A NF-e é enviada para <strong>Compras</strong>, onde a tratativa permanece vinculada à mesma ocorrência para auditoria e análise de causas.</div>
+                <form class="parameter-form" id="occurrenceTypeForm">
+                  <div class="form-field"><label class="a11y-visually-hidden" for="newOccurrenceType">Novo tipo de ocorrência</label><input id="newOccurrenceType" type="text" maxlength="70" placeholder="Novo tipo de ocorrência" /></div>
+                  <button class="button button--primary" id="addOccurrenceType" type="submit"><i data-lucide="plus"></i>Adicionar tipo</button>
+                </form>
+                <label class="settings-list-search" for="occurrenceTypeSearch">
+                  <i data-lucide="search"></i>
+                  <input id="occurrenceTypeSearch" type="search" autocomplete="off" placeholder="Pesquisar tipo de ocorrência" />
+                </label>
+                <div class="parameter-list" id="occurrenceTypeList" aria-label="Tipos de ocorrência cadastrados"></div>
+              </div>
+            </article>
+          </section>
+        </section>
+      </main>
+    </section>
+
+    <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Fechar menu" hidden></button>
+  </div>
+  <section class="toast-region" id="toastContainer" aria-live="polite" aria-atomic="false" aria-label="Avisos do sistema"></section>
+
+  <dialog class="dialog dialog--wide" id="drilldownModal" aria-labelledby="drilldownTitle"><article class="dialog__surface"><header class="dialog__header"><div><p class="eyebrow">DETALHAMENTO</p><h3 id="drilldownTitle">Registros</h3><p id="drilldownSubtitle"></p></div><button class="icon-button" type="button" data-close-modal="drilldownModal" aria-label="Fechar detalhamento"><i data-lucide="x"></i></button></header><div class="dialog__body" id="drilldownBody"></div></article></dialog>
+
+  <dialog class="drawer-dialog" id="detailBackdrop" aria-labelledby="detailTitle"><aside class="detail-drawer" id="detailDrawer"><header class="detail-drawer__header"><div><p class="eyebrow">DETALHES DA NF-E</p><h3 id="detailTitle">—</h3><p id="detailSubtitle">—</p></div><button class="icon-button" id="closeDetail" type="button" aria-label="Fechar detalhes" data-action="close-detail"><i data-lucide="x"></i></button></header><div class="detail-drawer__body" id="detailBody"></div><footer class="detail-drawer__footer" id="detailFooter"></footer></aside></dialog>
+
+  <dialog class="dialog dialog--confirm" id="confirmModal" aria-labelledby="confirmTitle"><article class="dialog__surface dialog__surface--confirm"><div class="dialog__alert-icon"><i data-lucide="triangle-alert"></i></div><h3 id="confirmTitle">Confirmar ação</h3><p id="confirmMessage"></p><footer class="dialog__actions"><button class="button button--ghost" id="confirmCancel" type="button" data-action="cancel-confirm">Cancelar</button><button class="button button--danger" id="confirmAccept" type="button" data-action="accept-confirm">Confirmar</button></footer></article></dialog>
+
+  <script src="https://unpkg.com/lucide@1.47.0/dist/umd/lucide.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="config.js"></script>
+    <script src="script.js" defer></script>
+</body>
+</html>

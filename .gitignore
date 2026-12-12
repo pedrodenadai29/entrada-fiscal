@@ -1,0 +1,12 @@
+.DS_Store
+Thumbs.db
+.env
+.env.*
+config.js
+node_modules/
+dist/
+coverage/
+*.log
+dados/
+backups/
+exportacoes/
