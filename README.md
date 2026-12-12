@@ -1,6 +1,6 @@
 # Controle de Entradas Fiscais
 
-**Classificação:** protótipo interno · **Versão de referência:** v2.5.0-r46 · **Branch principal:** `main`
+**Classificação:** protótipo interno · **Visibilidade recomendada:** privada · **Versão de referência:** v2.5.0-r46 · **Branch principal:** `main`
 
 ## Visão geral
 
