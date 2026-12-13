@@ -8,6 +8,12 @@
 
 Aplicação web para controlar a entrada de mercadorias e conduzir a validação fiscal e operacional do recebimento, com rastreabilidade das etapas e indicadores por unidade.
 
+## Demonstração visual
+
+![Prévia real da aplicação](docs/demo-preview.jpg)
+
+Interface de acesso da demonstração local. Nenhuma credencial ou registro operacional é exibido.
+
 ## Funcionalidades
 
 - Fluxo de Portaria, Almoxarifado, Compras e Segundo Check.
