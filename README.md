@@ -1,6 +1,6 @@
 # Controle de Entradas Fiscais
 
-**Classificação:** protótipo interno · **Visibilidade:** pública · **Versão de referência:** v2.5.0-r46 · **Branch principal:** `main`
+**Classificação:** protótipo interno · **Versão de referência:** v2.5.0-r46
 
 ## Visão geral
 
@@ -22,13 +22,13 @@ HTML5, CSS3 e JavaScript puro; Chart.js e Lucide; localStorage; recursos de míd
 
 ## Requisitos e execução
 
-Requer navegador moderno. Copie `config.example.js` para `config.js`, configure usuários de demonstração e inicie um servidor estático:
+Requer navegador moderno. Copie `config.example.js` para `config.js`, configure usuários de demonstração e inicie um servidor estático. O comando abaixo requer Python 3 instalado:
 
 ```bash
 python -m http.server 8000
 ```
 
-Acesse `http://localhost:8000`. O projeto não requer instalação de dependências Python ou Node.js. Alguns recursos CDN exigem internet.
+Acesse `http://localhost:8000`. O aplicativo é HTML/CSS/JavaScript; Python é utilizado apenas como servidor estático neste exemplo, sem dependências adicionais. Node.js não é necessário. Alguns recursos CDN exigem internet.
 
 ## Configuração de acesso
 
