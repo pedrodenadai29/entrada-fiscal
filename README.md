@@ -1,59 +1,44 @@
-# Controle de Entradas Fiscais
+# Goods Receiving & Fiscal Validation
 
-**Demonstração:** Protótipo web local; configure contas fictícias para demonstrar o fluxo. · **Versão de referência:** v2.5.0-r46
+[Português (Brasil)](README.pt-BR.md) · [Automated checks](https://github.com/pedrodenadai29/entrada-fiscal/actions) · [Visual portfolio](https://github.com/pedrodenadai29/pedrodenadai29/blob/main/docs/portfolio-previews.md)
 
-**Validações:** [GitHub Actions](https://github.com/pedrodenadai29/entrada-fiscal/actions)
+## Overview
 
-## Visão geral
+Local web prototype for goods receiving and fiscal/operational validation, with stage traceability and unit-level indicators. Public reference version: v2.5.0-r46.
 
-Aplicação web para controlar a entrada de mercadorias e conduzir a validação fiscal e operacional do recebimento, com rastreabilidade das etapas e indicadores por unidade.
+## Features
 
-## Demonstração visual
+- Gatehouse, warehouse, purchasing and second-check workflow.
+- Demo login by unit and role; status, deadlines, invoices and documents.
+- Supplier/driver records, dashboards, reports and local history.
+- Responsive layout and session expiry after 30 minutes of inactivity.
 
-![Prévia real da aplicação](docs/demo-preview.jpg)
+## Visual demonstration
 
-Interface de acesso da demonstração local. Nenhuma credencial ou registro operacional é exibido.
+![Goods receiving — local access screen](docs/demo-preview.jpg)
 
-## Funcionalidades
+No credentials or operational records are shown.
 
-- Fluxo de Portaria, Almoxarifado, Compras e Segundo Check.
-- Login local por unidade e perfil de demonstração.
-- Controle de situação, prazos, notas fiscais e documentos.
-- Cadastro/consulta de fornecedores e motoristas.
-- Indicadores, gráficos, relatórios e histórico local.
-- Interface responsiva para desktop, tablet e celular.
-- Encerramento de sessão por inatividade após 30 minutos.
+## Technology stack
 
-## Tecnologias e arquitetura
+HTML, CSS, vanilla JavaScript, Chart.js, Lucide and browser localStorage; local media assets.
 
-HTML5, CSS3 e JavaScript puro; Chart.js e Lucide; localStorage; recursos de mídia locais em `assets/`. Não foi identificada persistência centralizada ou backend nesta baseline.
+## Installation and usage
 
-## Requisitos e execução
-
-Requer navegador moderno. Copie `config.example.js` para `config.js`, configure usuários de demonstração e inicie um servidor estático. O comando abaixo requer Python 3 instalado:
+Copy `config.example.js` to `config.js` and configure fictional demonstration accounts. With Python 3 installed, run:
 
 ```bash
 python -m http.server 8000
 ```
 
-Acesse `http://localhost:8000`. O aplicativo é HTML/CSS/JavaScript; Python é utilizado apenas como servidor estático neste exemplo, sem dependências adicionais. Node.js não é necessário. Alguns recursos CDN exigem internet.
+Open `http://localhost:8000`. Some CDN resources require internet access. Node.js is not required.
 
-## Configuração de acesso
+## Data, security and limitations
 
-As contas de demonstração foram removidas do código versionado. Configure usuários e senhas em `config.js`, que é ignorado pelo Git. A autenticação é validada no JavaScript do navegador; não equivale a autenticação server-side.
+The browser-side authentication and origin-specific localStorage do not provide secure server-side access control or multi-user synchronization. Do not use real fiscal, personal or financial records in this architecture. Operational deployment requires a backend, authorization, centralized storage, audit and backup. Keep local configuration outside Git.
 
-## Dados, segurança e limitações
+## Project documentation
 
-A persistência usa `localStorage` (chave `controle_entradas_fiscais_estado_v3`, schema version 3) e é limitada à origem/perfil do navegador. Não há sincronização entre computadores ou usuários. Dados fiscais, pessoais ou financeiros reais não devem ser utilizados nesta arquitetura sem backend, autorização no servidor, banco centralizado, auditoria e backup. Nenhuma base operacional foi incluída no repositório.
+[Project context](PROJECT_CONTEXT.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
-## Testes e documentação
-
-Consulte `PROJECT_CONTEXT.md` e `CHANGELOG.md`. A homologação funcional/visual no ambiente corporativo deve ser registrada separadamente.
-
-## Estrutura principal
-
-- `index.html`: interface, login e inicialização.
-- `script.js`: estado local, fluxos e regras.
-- `style.css`: identidade visual e responsividade.
-- `config.example.js`: modelo de configuração sem senhas.
-- `assets/`: vídeo, poster e imagens.
+The original Portuguese documentation is preserved in [README.pt-BR.md](README.pt-BR.md), including additional configuration details and limitations.
