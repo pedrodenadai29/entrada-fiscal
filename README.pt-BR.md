@@ -2,7 +2,7 @@
 
 **Demonstração:** Protótipo web local; configure contas fictícias para demonstrar o fluxo. · **Versão de referência:** v2.5.0-r46
 
-**Validações:** [GitHub Actions](https://github.com/pedrodenadai29/entrada-fiscal/actions)
+**Validações:** [GitHub Actions](https://github.com/pedrodenadai29/goods-receiving-fiscal-validation/actions)
 
 ## Visão geral
 
