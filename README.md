@@ -1,6 +1,8 @@
 # Controle de Entradas Fiscais
 
-**Classificação:** protótipo interno · **Versão de referência:** v2.5.0-r46
+**Demonstração:** Protótipo web local; configure contas fictícias para demonstrar o fluxo. · **Versão de referência:** v2.5.0-r46
+
+**Validações:** [GitHub Actions](https://github.com/pedrodenadai29/entrada-fiscal/actions)
 
 ## Visão geral
 
